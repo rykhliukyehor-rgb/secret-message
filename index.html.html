@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050505">
+<title>Секретное сообщение</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#050505;color:#eee;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+body{min-height:100svh;display:grid;place-items:center;overflow:hidden}
+main{width:min(92vw,560px);padding:28px 20px;text-align:left}
+.status{color:#d72b68;font-size:clamp(12px,3.2vw,15px);margin-bottom:12px;text-shadow:0 0 12px #d72b6866}
+.ready{font-size:14px;margin-bottom:48px}.ready b{color:#51dc8b}
+.prompt{font-style:italic;color:#eee;font-size:clamp(14px,3.6vw,17px);margin-bottom:28px}
+button{font:700 14px ui-monospace,monospace;letter-spacing:1.4px;color:white;background:#a9003f;border:1px solid #ef2c70;padding:17px 22px;min-height:56px;width:min(100%,340px);cursor:pointer;box-shadow:0 0 22px #c0004b33}
+button:active{transform:scale(.98)}
+.hint{color:#888;font-size:12px;margin-top:28px}
+#heartScreen{display:none;position:fixed;inset:0;overflow:hidden;place-items:center;padding:18px}
+#heartScreen.show{display:grid}
+.heart{position:relative;width:min(94vw,470px);height:min(88svh,590px);display:grid;place-items:center}
+.word{position:absolute;color:#e34c79;font-size:clamp(9px,2.5vw,13px);font-weight:700;white-space:nowrap;opacity:0;animation:appear .8s forwards, glow 2.4s ease-in-out infinite alternate}
+.word.center{color:#ff9dbb;font-size:clamp(13px,3.4vw,18px);text-shadow:0 0 15px #ff3976}
+@keyframes appear{to{opacity:.9}}
+@keyframes glow{from{text-shadow:0 0 3px #d21d58}to{text-shadow:0 0 13px #ff3976}}
+.back{position:fixed;top:16px;left:16px;width:auto;min-height:0;padding:10px 13px;font-size:11px;letter-spacing:.5px;background:#171017;border-color:#532039}
+@media(prefers-reduced-motion:reduce){.word{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<main id="intro">
+  <div class="status">[system] Initializing heart.PROTOCOL_v2.0...</div>
+  <div class="ready">[status] <b>READY</b></div>
+  <div class="prompt">&gt; Секретное сообщение для тебя, открой его</div>
+  <button id="open">♙ &nbsp; СЕКРЕТНОЕ СООБЩЕНИЕ</button>
+  <div class="hint">(или просто нажми в любом месте)</div>
+</main>
+<section id="heartScreen" aria-label="Сердце из слов">
+  <button class="back" id="back">← НАЗАД</button>
+  <div class="heart" id="heart"></div>
+</section>
+<script>
+const phrases=["Я тебя люблю","Je t’aime","Ti amo","Te amo","Ich liebe dich","Seni seviyorum","사랑해","愛してる","Kocham cię","Anh yêu em","Я тебя кохаю","I love you"];
+const points=[
+[50,8],[39,7],[61,7],[29,12],[71,12],[21,20],[79,20],[15,31],[85,31],
+[13,43],[87,43],[18,55],[82,55],[25,67],[75,67],[33,78],[67,78],[42,86],[58,86],
+[50,92],[35,17],[65,17],[24,28],[76,28],[20,41],[80,41],[26,53],[74,53],
+[34,64],[66,64],[43,73],[57,73],[50,28],[50,45],[50,61]
+];
+const heart=document.getElementById('heart');
+points.forEach((p,i)=>{
+ const s=document.createElement('span');s.className='word'+(i===33?' center':'');
+ s.textContent=phrases[i%phrases.length];s.style.left=p[0]+'%';s.style.top=p[1]+'%';
+ s.style.transform='translate(-50%,-50%)';s.style.animationDelay=(i*.11)+'s';
+ heart.appendChild(s);
+});
+function openHeart(){document.getElementById('intro').style.display='none';document.getElementById('heartScreen').classList.add('show')}
+document.getElementById('open').addEventListener('click',openHeart);
+document.getElementById('heartScreen').addEventListener('click',e=>{if(e.target.id==='heartScreen')openHeart()});
+document.getElementById('back').addEventListener('click',()=>{document.getElementById('heartScreen').classList.remove('show');document.getElementById('intro').style.display='block'});
+</script>
+</body>
+</html>
