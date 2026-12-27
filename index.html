@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050006">
+<title>Секретное сообщение</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#050006;color:#f7dce7;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+body{min-height:100svh;display:grid;place-items:center;overflow:hidden}
+#intro{width:min(92vw,560px);padding:28px 20px}
+.status{color:#e82c72;font-size:14px;margin-bottom:12px;text-shadow:0 0 12px #e82c72}
+.ready{font-size:14px;margin-bottom:48px}.ready b{color:#51dc8b}
+.prompt{font-style:italic;font-size:16px;margin-bottom:28px}
+button{font:700 14px ui-monospace,monospace;letter-spacing:1.4px;color:white;background:#a9003f;border:1px solid #ef2c70;padding:17px 22px;min-height:56px;width:min(100%,340px);cursor:pointer;box-shadow:0 0 22px #c0004b55}
+.hint{color:#888;font-size:12px;margin-top:28px}
+#heartScreen{display:none;position:fixed;inset:0;overflow:hidden;place-items:center;padding:12px}
+#heartScreen.show{display:grid}
+.heart{position:relative;width:min(94vw,520px,86svh);aspect-ratio:1/.95;margin-top:24px}
+.word{position:absolute;white-space:nowrap;line-height:1;color:#f04a87;font-weight:700;opacity:0;text-shadow:0 0 5px #ff276c,0 0 12px #e91e63;animation:appear .65s ease-out forwards,glow 2.8s ease-in-out infinite alternate}
+.word.big{color:#ffb0ca;text-shadow:0 0 7px #ff6c9e,0 0 18px #ff286c}
+@keyframes appear{to{opacity:.96}}@keyframes glow{from{filter:brightness(.9)}to{filter:brightness(1.25)}}
+.back{position:fixed;top:14px;left:14px;width:auto;min-height:0;padding:9px 12px;font-size:10px;background:#171017;border-color:#532039;z-index:2}
+@media(prefers-reduced-motion:reduce){.word{animation:none;opacity:1}}
+</style></head>
+<body>
+<main id="intro"><div class="status">[system] Initializing heart.PROTOCOL_v2.0...</div><div class="ready">[status] <b>READY</b></div><div class="prompt">&gt; Секретное сообщение для тебя, открой его</div><button id="open">♡ &nbsp; СЕКРЕТНОЕ СООБЩЕНИЕ</button><div class="hint">(нажми, чтобы открыть)</div></main>
+<section id="heartScreen" aria-label="Сердце из слов"><button class="back" id="back">← НАЗАД</button><div class="heart" id="heart"></div></section>
+<script>
+const phrases=["Я тебя люблю","Je t’aime","Ti amo","Te amo","I love you","Kocham cię","Я тебя кохаю","愛してる","사랑해","Seni seviyorum","Ich liebe dich","Anh yêu em"];
+const heart=document.getElementById("heart");
+const ctx=document.createElement("canvas").getContext("2d");
+// Точка (x, y) внутри сердца: (x²+y²−1)³ − x²y³ ≤ 0
+const inside=(x,y)=>Math.pow(x*x+y*y-1,3)-x*x*y*y*y<=0;
+
+function drawHeart(){
+ const W=heart.clientWidth,H=heart.clientHeight;
+ if(!W)return;
+ heart.innerHTML="";
+ const fs=Math.max(7,W/48),big=fs*1.6,family=getComputedStyle(document.body).fontFamily;
+ const width=(t,size)=>{ctx.font="700 "+size+"px "+family;return ctx.measureText(t).width};
+ const rows=Math.floor(H/(fs*1.65)),step=H/rows,mid=Math.round(rows*.42);
+ let next=0;
+ const add=(text,x,y,size,r,isBig)=>{
+  const s=document.createElement("span");s.className="word"+(isBig?" big":"");
+  s.textContent=text;s.style.fontSize=size+"px";
+  s.style.left=x+"px";s.style.top=(y-size/2)+"px";
+  s.style.animationDelay=(r*.13+x/W*.5)+"s";
+  heart.appendChild(s);
+ };
+ // заполняет отрезок строки фразами так, чтобы края совпали с контуром
+ const fill=(x1,x2,y,r)=>{
+  const room=x2-x1,gap=fs*.6,line=[];let used=0;
+  for(;;){
+   let found=null;
+   for(let k=0;k<phrases.length;k++){
+    const t=phrases[(next+k)%phrases.length],w=width(t,fs);
+    if(used+w+(line.length?gap:0)<=room){found={t,w};next+=k+1;break}
+   }
+   if(!found)break;
+   used+=found.w+(line.length?gap:0);line.push(found);
+  }
+  if(!line.length){if(room>=fs)add("♡",(x1+x2-width("♡",fs))/2,y,fs,r);return}
+  const total=line.reduce((a,p)=>a+p.w,0);
+  const space=line.length>1?(room-total)/(line.length-1):0;
+  let x=line.length>1?x1:x1+(room-total)/2;
+  line.forEach(p=>{add(p.t,x,y,fs,r);x+=p.w+space});
+ };
+ for(let r=0;r<rows;r++){
+  const y=(r+.5)*step,hy=1.24-(y/H)*2.24;
+  const parts=[];let start=null;
+  for(let px=0;px<=W+1;px++){
+   const on=px<=W&&inside((px/W-.5)*2.29,hy);
+   if(on&&start===null)start=px;
+   if(!on&&start!==null){parts.push([start,px-1]);start=null}
+  }
+  parts.forEach(([x1,x2])=>{
+   if(r===mid){
+    const t=phrases[0],w=width(t,big),x=(W-w)/2;
+    fill(x1,x-fs,y,r);add(t,x,y,big,r,true);fill(x+w+fs,x2,y,r);
+   }else fill(x1,x2,y,r);
+  });
+ }
+}
+addEventListener("resize",()=>{if(document.getElementById("heartScreen").classList.contains("show"))drawHeart()});
+document.getElementById("open").onclick=()=>{document.getElementById("intro").style.display="none";document.getElementById("heartScreen").classList.add("show");drawHeart()};
+document.getElementById("back").onclick=()=>{document.getElementById("heartScreen").classList.remove("show");document.getElementById("intro").style.display="block"};
+</script></body></html>
